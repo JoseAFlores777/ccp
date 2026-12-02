@@ -15,7 +15,7 @@ go build ./...                 # compile (binary: ./cmd/ccp)
 go test ./...                  # unit tests (core/cli) + golden gates
 gofmt -l internal cmd          # must print nothing (CI gate)
 go vet ./...                   # CI gate
-golangci-lint run              # CI gate — CI pins v2.12.2 (golangci-lint-action@v8)
+golangci-lint run              # CI gate — CI pins v2.12.2 (golangci-lint-action@v9)
 # reproduce CI exactly without installing anything:
 #   go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2 run --timeout 5m
 # `.golangci.yml` is in the v2 schema (`version: "2"`); a v1 binary cannot read it.
