@@ -358,6 +358,8 @@ func BuildInventory(r InventoryRoots) Inventory {
 	}
 	if r.ClaudeSrc != "" {
 		w.walkClaudeGlobal(r.ClaudeSrc)
+		// Después de walkClaudeGlobal: es quien lee installed_plugins.json.
+		w.walkPluginContent()
 	}
 	w.walkMCP(r, cfg)
 	// Después de walkMCP: es quien junta los proyectos conocidos.
@@ -475,6 +477,47 @@ func (w *invWalker) walkClaudeGlobal(src string) {
 				Editable: true, Enabled: on, Hash: invHashJSON(plugins[n])})
 		}
 	}
+}
+
+// walkPluginContent: las skills, los comandos y los agentes que trae cada plugin
+// instalado y activo. Claude Code los carga desde la carpeta del plugin, con el
+// nombre del plugin delante («joseiz-studio:video»), y por eso no estaban en
+// ~/.claude/skills ni en ~/.claude/commands: sin esto el panel no los mostraba
+// aunque funcionaran. Se listan como los MCP de plugin: de solo lectura (ccp no
+// instala ni edita plugins), con su motivo y en el scope del plugin, para que
+// la capa global y los perfiles que lo activan los vean. Una carpeta que el
+// plugin no trae no deja sonda: la mayoría trae solo una o dos de las tres.
+func (w *invWalker) walkPluginContent() {
+	for _, p := range w.plugins {
+		if !p.enabled || p.path == "" || !invExists(p.path) {
+			continue
+		}
+		sc := InvScope{Level: "plugin", Name: p.id}
+		from := len(w.inv.Items)
+		for _, d := range []struct{ dir, kind string }{{"commands", "command"}, {"agents", "agent"}} {
+			if dir := filepath.Join(p.path, d.dir); invExists(dir) {
+				w.walkMarkdown(dir, "", d.kind, sc)
+			}
+		}
+		if dir := filepath.Join(p.path, "skills"); invExists(dir) {
+			w.walkSkills(dir, sc)
+		}
+		prefijo := invPluginPrefix(p.id) + ":"
+		for i := from; i < len(w.inv.Items); i++ {
+			it := &w.inv.Items[i]
+			it.Name = prefijo + it.Name
+			it.Editable = false
+			it.Why = "lo trae el plugin " + p.id
+		}
+	}
+}
+
+// invPluginPrefix es el nombre con que Claude Code antepone lo que trae un
+// plugin: el id sin el marketplace («joseiz-studio@joseiz-studio» →
+// «joseiz-studio»).
+func invPluginPrefix(id string) string {
+	n, _, _ := strings.Cut(id, "@")
+	return n
 }
 
 // invMaxDepth acota el recorrido de un árbol de .md.

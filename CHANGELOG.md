@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- **Las skills, los comandos y los agentes de los plugins aparecen en el panel.** Claude Code los carga
+  desde la carpeta del plugin, con su nombre delante (`joseiz-studio:video`, `superpowers:brainstorming`),
+  pero el inventario solo miraba `~/.claude/skills`, `~/.claude/commands` y los overlays, así que Skills,
+  Comandos y Agentes no los mostraban aunque funcionaran. Ahora salen en la capa global y en cada perfil
+  que tiene el plugin activo, de solo lectura y con su motivo («lo trae el plugin …»), igual que los MCP
+  de plugin. Un plugin apagado no aporta nada, y las carpetas que un plugin no trae no dejan sondas.
+
 ## [2.29.1] — las ventanas de Desktop vuelven a abrir con Claude 4.29.0
 
 - **`ccp desktop open <perfil>` y el icono del lanzador vuelven a abrir la ventana.** Desde Claude 4.29.0
