@@ -8,6 +8,8 @@
   Comandos y Agentes no los mostraban aunque funcionaran. Ahora salen en la capa global y en cada perfil
   que tiene el plugin activo, de solo lectura y con su motivo («lo trae el plugin …»), igual que los MCP
   de plugin. Un plugin apagado no aporta nada, y las carpetas que un plugin no trae no dejan sondas.
+  También se leen las rutas propias que un plugin declara en su `plugin.json` (`"skills": "./.claude/skills/"`,
+  como hace ui-ux-pro-max), sin salir nunca de la carpeta del plugin.
 
 ## [2.29.1] — las ventanas de Desktop vuelven a abrir con Claude 4.29.0
 

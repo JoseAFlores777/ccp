@@ -127,3 +127,34 @@ func TestInvPluginPrefix(t *testing.T) {
 		}
 	}
 }
+
+// Un plugin puede declarar en .claude-plugin/plugin.json otras rutas para sus
+// skills, comandos y agentes (como ui-ux-pro-max: "./.claude/skills/"). Se
+// suman a las de siempre; una ruta que sale del plugin se ignora.
+func TestInventarioRutasPropiasDelManifiesto(t *testing.T) {
+	r := invFixture(t)
+	d := filepath.Join(r.ClaudeSrc, "plugins", "cache", "d@m")
+	mustWrite(t, filepath.Join(d, ".claude-plugin", "plugin.json"),
+		`{"name":"d","skills":"./.claude/skills/","commands":["./extra/uno.md","./mas"],"agents":"../fuera"}`)
+	mustWrite(t, filepath.Join(d, ".claude", "skills", "diseno", "SKILL.md"), "Diseña.\n")
+	mustWrite(t, filepath.Join(d, "skills", "normal", "SKILL.md"), "La de siempre.\n")
+	mustWrite(t, filepath.Join(d, "extra", "uno.md"), "Uno.\n")
+	mustWrite(t, filepath.Join(d, "mas", "dos.md"), "Dos.\n")
+	mustWrite(t, filepath.Join(r.ClaudeSrc, "plugins", "cache", "fuera", "intruso.md"), "No.\n")
+	mustWrite(t, filepath.Join(r.ClaudeSrc, "plugins", "installed_plugins.json"),
+		`{"version":2,"plugins":{"d@m":[{"scope":"user","installPath":"`+d+`"}]}}`)
+	mustWrite(t, filepath.Join(r.ClaudeSrc, "settings.json"), `{"enabledPlugins": {"d@m": true}}`)
+	inv := BuildInventory(r)
+	for _, c := range []struct{ kind, name string }{
+		{"skill", "d:diseno"}, {"skill", "d:normal"}, {"command", "d:uno"}, {"command", "d:dos"},
+	} {
+		if invItem(inv, c.kind, c.name) == nil {
+			t.Errorf("falta %s %s", c.kind, c.name)
+		}
+	}
+	for _, it := range inv.Items {
+		if strings.Contains(it.Source, "intruso") {
+			t.Errorf("una ruta fuera del plugin no se recorre: %+v", it)
+		}
+	}
+}

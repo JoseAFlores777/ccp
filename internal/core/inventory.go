@@ -494,12 +494,17 @@ func (w *invWalker) walkPluginContent() {
 		}
 		sc := InvScope{Level: "plugin", Name: p.id}
 		from := len(w.inv.Items)
-		for _, d := range []struct{ dir, kind string }{{"commands", "command"}, {"agents", "agent"}} {
-			if dir := filepath.Join(p.path, d.dir); invExists(dir) {
-				w.walkMarkdown(dir, "", d.kind, sc)
+		extra := invPluginManifestPaths(p.path)
+		for _, d := range []struct{ field, kind string }{{"commands", "command"}, {"agents", "agent"}} {
+			for _, dir := range invPluginDirs(p.path, d.field, extra[d.field]) {
+				if strings.HasSuffix(dir, ".md") {
+					w.addMarkdownFile(dir, d.kind, sc)
+				} else {
+					w.walkMarkdown(dir, "", d.kind, sc)
+				}
 			}
 		}
-		if dir := filepath.Join(p.path, "skills"); invExists(dir) {
+		for _, dir := range invPluginDirs(p.path, "skills", extra["skills"]) {
 			w.walkSkills(dir, sc)
 		}
 		prefijo := invPluginPrefix(p.id) + ":"
@@ -509,6 +514,66 @@ func (w *invWalker) walkPluginContent() {
 			it.Editable = false
 			it.Why = "lo trae el plugin " + p.id
 		}
+	}
+}
+
+// invPluginManifestPaths lee las rutas propias que un plugin declara en
+// .claude-plugin/plugin.json para `skills`, `commands` y `agents` (una ruta o
+// una lista, relativas a la raíz del plugin). Claude Code las usa además de las
+// carpetas de siempre; un plugin como ui-ux-pro-max guarda ahí sus skills
+// (`"skills": "./.claude/skills/"`). Un manifiesto ilegible no aporta nada.
+func invPluginManifestPaths(root string) map[string][]string {
+	out := map[string][]string{}
+	b, err := os.ReadFile(filepath.Join(root, ".claude-plugin", "plugin.json"))
+	if err != nil {
+		return out
+	}
+	var m map[string]any
+	if json.Unmarshal(b, &m) != nil {
+		return out
+	}
+	for _, k := range []string{"skills", "commands", "agents"} {
+		switch v := m[k].(type) {
+		case string:
+			out[k] = []string{v}
+		case []any:
+			for _, e := range v {
+				if s, ok := e.(string); ok {
+					out[k] = append(out[k], s)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// invPluginDirs: la carpeta de siempre (`skills/`, `commands/`, `agents/`) y
+// las que declara el manifiesto, que existan, sin repetir y sin salir de la
+// carpeta del plugin.
+func invPluginDirs(root, field string, declared []string) []string {
+	root = filepath.Clean(root)
+	var out []string
+	seen := map[string]bool{}
+	for _, rel := range append([]string{field}, declared...) {
+		p := filepath.Clean(filepath.Join(root, rel))
+		if p != root && !strings.HasPrefix(p, root+string(filepath.Separator)) {
+			continue
+		}
+		if seen[p] || !invExists(p) {
+			continue
+		}
+		seen[p] = true
+		out = append(out, p)
+	}
+	return out
+}
+
+// addMarkdownFile: un comando o agente que el manifiesto declara como archivo
+// suelto, no como carpeta.
+func (w *invWalker) addMarkdownFile(p, kind string, sc InvScope) {
+	if b, ok := w.readFile(p); ok {
+		w.add(InvItem{Kind: kind, Scope: sc, Name: strings.TrimSuffix(filepath.Base(p), ".md"), Source: p,
+			Editable: true, Hash: invHashText(b)})
 	}
 }
 
