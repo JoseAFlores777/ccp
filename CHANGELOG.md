@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.30.0] — las skills, comandos y agentes de los plugins, en el panel
+
 - **Las skills, los comandos y los agentes de los plugins aparecen en el panel.** Claude Code los carga
   desde la carpeta del plugin, con su nombre delante (`joseiz-studio:video`, `superpowers:brainstorming`),
   pero el inventario solo miraba `~/.claude/skills`, `~/.claude/commands` y los overlays, así que Skills,
